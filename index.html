@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- No network access at all: data never leaves this browser -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>הכסף שלנו</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">₪</span><div><h1>הכסף שלנו</h1><small>הנתונים נשמרים רק בדפדפן הזה</small></div></div>
+    <div class="filters">
+      <label>תקופה
+        <select id="f-period"></select>
+      </label>
+      <label>של מי
+        <select id="f-owner"></select>
+      </label>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="dashboard" class="active">📊 לוח בקרה</button>
+    <button data-tab="insights">💡 איפה לחסוך</button>
+    <button data-tab="tx">📋 תנועות</button>
+    <button data-tab="recurring">🔁 קבועים ומנויים</button>
+    <button data-tab="budget">🎯 תקציב</button>
+    <button data-tab="goals">🏁 יעדים</button>
+    <button data-tab="import">📥 ייבוא</button>
+    <button data-tab="settings">⚙️ הגדרות</button>
+  </nav>
+
+  <main>
+    <!-- Empty state -->
+    <section id="empty" class="card empty hidden">
+      <h2>ברוכים הבאים 👋</h2>
+      <p>התחילו בייבוא קבצי אקסל מהבנק ומחברות האשראי. הקבצים נקראים כאן בדפדפן ולא נשלחים לשום מקום.</p>
+      <div class="row gap">
+        <button class="btn primary" data-goto="import">📥 ייבוא קבצים</button>
+        <button class="btn" id="btn-demo">נסו עם נתוני דוגמה</button>
+      </div>
+    </section>
+
+    <section id="tab-dashboard" class="tab">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card"><h3>הכנסות מול הוצאות לפי חודש</h3><div class="chart-box"><canvas id="ch-monthly"></canvas></div></div>
+        <div class="card"><h3>לאן הולך הכסף</h3><div id="cat-bars" class="bars"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>בתי העסק המובילים</h3><div id="top-merchants"></div></div>
+        <div class="card"><h3>התובנות החשובות</h3><div id="dash-insights"></div><button class="btn link" data-goto="insights">לכל התובנות ←</button></div>
+      </div>
+      <div class="card" id="owner-split-card"><h3>חלוקת הוצאות בינינו</h3><div id="owner-split"></div></div>
+    </section>
+
+    <section id="tab-insights" class="tab hidden">
+      <div class="card hero" id="ins-hero"></div>
+      <div id="ins-list"></div>
+      <p class="muted small">התובנות מחושבות אוטומטית מהנתונים שלכם. החיסכון המשוער הוא הערכה גסה בלבד, וזה לא ייעוץ פיננסי.</p>
+    </section>
+
+    <section id="tab-tx" class="tab hidden">
+      <div class="card">
+        <div class="row gap wrap">
+          <input id="tx-search" type="search" placeholder="חיפוש בית עסק / תיאור…">
+          <select id="tx-cat"></select>
+          <select id="tx-type"><option value="">הכל</option><option value="exp">הוצאות</option><option value="inc">הכנסות</option></select>
+          <span id="tx-summary" class="muted"></span>
+        </div>
+        <div class="table-wrap"><table class="tx-table"><thead><tr>
+          <th>תאריך</th><th>תיאור</th><th>סכום</th><th>קטגוריה</th><th>של מי</th><th>מקור</th><th></th>
+        </tr></thead><tbody id="tx-body"></tbody></table></div>
+        <button class="btn" id="tx-more">הצג עוד</button>
+      </div>
+    </section>
+
+    <section id="tab-recurring" class="tab hidden">
+      <div class="card">
+        <h3>חיובים קבועים ומנויים שזוהו</h3>
+        <p class="muted">חיובים שחוזרים בסכום דומה לפחות 3 חודשים. סמנו מה לבטל כדי לראות כמה תחסכו.</p>
+        <div id="rec-summary" class="kpis small"></div>
+        <div class="table-wrap"><table><thead><tr><th>שירות</th><th>קטגוריה</th><th>חודשי</th><th>שנתי</th><th>של מי</th><th>חיוב אחרון</th><th>החלטה</th></tr></thead><tbody id="rec-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <section id="tab-budget" class="tab hidden">
+      <div class="card">
+        <div class="row between"><h3 id="budget-title">תקציב החודש</h3><button class="btn" id="budget-suggest">הצע תקציב לפי ממוצע (פחות 10%)</button></div>
+        <div id="budget-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-goals" class="tab hidden">
+      <div class="card">
+        <h3>יעדי חיסכון</h3>
+        <form id="goal-form" class="row gap wrap">
+          <input name="name" placeholder="שם היעד (למשל: חופשה, קרן חירום)" required>
+          <input name="target" type="number" min="1" placeholder="סכום יעד ₪" required>
+          <input name="saved" type="number" min="0" placeholder="נחסך עד כה ₪">
+          <input name="date" type="month" required>
+          <button class="btn primary">הוסף יעד</button>
+        </form>
+        <div id="goal-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-import" class="tab hidden">
+      <div class="card">
+        <h3>ייבוא קבצים מהבנק ומכרטיסי האשראי</h3>
+        <div id="drop" class="drop">
+          <p>גררו לכאן קבצי Excel / CSV, או <label class="link">בחרו קבצים<input id="file-input" type="file" multiple accept=".xlsx,.xls,.csv,.html,.htm" hidden></label></p>
+          <small class="muted">נתמכים: הפועלים, לאומי, דיסקונט, מזרחי-טפחות, ישראכרט, כאל, מקס, וכל קובץ עם עמודות תאריך, תיאור וסכום</small>
+        </div>
+        <div id="import-preview"></div>
+      </div>
+      <div class="card">
+        <h3>איך מורידים את הקבצים?</h3>
+        <ul class="howto">
+          <li><b>בנק הפועלים:</b> עו"ש ← תנועות בחשבון ← בחירת טווח תאריכים ← ייצוא לאקסל.</li>
+          <li><b>בנק לאומי:</b> עו"ש ← תנועות בחשבון ← הצגת תקופה ← ייצוא ל-Excel.</li>
+          <li><b>דיסקונט:</b> עו"ש ← תנועות אחרונות / חיפוש תנועות ← ייצוא לאקסל.</li>
+          <li><b>מזרחי-טפחות:</b> עו"ש ← תנועות ← ייצוא ל-Excel.</li>
+          <li><b>ישראכרט / כאל / מקס:</b> פירוט עסקאות ← בחירת חודש ← ייצוא לאקסל (אפשר כמה חודשים, כל אחד בקובץ).</li>
+        </ul>
+        <p class="muted small">אם קובץ מזוהה לא נכון, אפשר לתקן את מיפוי העמודות בתצוגה המקדימה לפני הייבוא. ייבוא חוזר של אותו קובץ לא יוצר כפילויות.</p>
+      </div>
+      <div class="card"><h3>היסטוריית ייבוא</h3><div id="import-history"></div></div>
+    </section>
+
+    <section id="tab-settings" class="tab hidden">
+      <div class="card">
+        <h3>שמות</h3>
+        <div class="row gap wrap">
+          <label>בן/בת זוג 1 <input id="s-owner-a"></label>
+          <label>בן/בת זוג 2 <input id="s-owner-b"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>כללי סיווג שלמדתי</h3>
+        <p class="muted small">כשמשנים קטגוריה לתנועה, אפשר לשמור כלל לבית העסק. הכללים קודמים לסיווג האוטומטי.</p>
+        <form id="rule-form" class="row gap wrap"><input name="match" placeholder="טקסט בתיאור (למשל: יוחננוף)" required><select name="cat" id="rule-cat"></select><button class="btn">הוסף כלל</button></form>
+        <div id="rules-list"></div>
+      </div>
+      <div class="card">
+        <h3>גיבוי וסנכרון בין מכשירים</h3>
+        <p class="muted small">הנתונים שמורים רק בדפדפן הזה. כדי להעביר למחשב או לטלפון אחר, או לשתף עם בן/בת הזוג, ייצאו קובץ גיבוי וייבאו אותו שם. אפשר להצפין אותו בסיסמה.</p>
+        <div class="row gap wrap">
+          <input id="backup-pass" type="password" placeholder="סיסמה להצפנה (רשות)" autocomplete="new-password">
+          <button class="btn" id="btn-export">⬇️ ייצוא גיבוי</button>
+          <label class="btn">⬆️ ייבוא גיבוי<input id="backup-file" type="file" accept=".json,.ffbak" hidden></label>
+          <button class="btn" id="btn-export-csv">ייצוא תנועות ל-CSV</button>
+        </div>
+      </div>
+      <div class="card danger-zone">
+        <h3>מחיקה</h3>
+        <button class="btn danger" id="btn-wipe">🗑️ מחק את כל הנתונים מהדפדפן</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="lib/xlsx.full.min.js"></script>
+  <script src="lib/chart.umd.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/categorize.js"></script>
+  <script src="js/insights.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

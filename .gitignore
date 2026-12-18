@@ -1,0 +1,9 @@
+# Never commit real financial data
+*.xlsx
+*.xls
+*.csv
+*.json
+*.ffbak
+!samples/*
+!package.json
+.DS_Store
